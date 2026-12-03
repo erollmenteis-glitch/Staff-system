@@ -5,7 +5,7 @@ import {
   esc, today, fmtDate, fmtDateTime, badge, openDialog, confirmDialog, showError, toast, fullName,
   workingDays, downloadXlsx,
 } from "../ui.js";
-import { listLeave, listStaff, leaveUsed, leaveQuota } from "../data.js";
+import { listLeave, listStaff, leaveUsed, leaveQuota, notify } from "../data.js";
 
 let tab = "";
 const STATUS_KIND = { pending: "warn", approved: "ok", rejected: "bad" };
@@ -95,6 +95,7 @@ function wireActions(el, rows) {
         reviewedBy: ctx.email,
         reviewedAt: serverTimestamp(),
       });
+      notify("leave_decision", id);
       toast("Saved.");
       refresh();
     } catch (err) { showError(err); }
@@ -165,7 +166,8 @@ function requestLeave(staff) {
       const used = leaveUsed(await listLeave({ email: staff.email }))[rec.type] || 0;
       if (quota && used + rec.days > quota &&
           !(await confirmDialog(`This is more than your remaining ${rec.type} (${quota - used} days). Send anyway?`, "Send anyway"))) return false;
-      await addDoc(collection(db, "leave"), rec);
+      const ref = await addDoc(collection(db, "leave"), rec);
+      notify("leave_request", ref.id);
       toast("Request sent to HR.");
       refresh();
     },
@@ -184,7 +186,8 @@ async function recordForStaff() {
       const s = staff.find((x) => x.id === data.staffId);
       const rec = buildLeave(s, data);
       Object.assign(rec, { status: "approved", reviewedBy: ctx.email, reviewedAt: serverTimestamp() });
-      await addDoc(collection(db, "leave"), rec);
+      const ref = await addDoc(collection(db, "leave"), rec);
+      notify("leave_decision", ref.id);
       toast("Leave recorded.");
       refresh();
     },

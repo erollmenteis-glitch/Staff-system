@@ -35,6 +35,7 @@ export async function render(page) {
         <label class="wide">School name<input name="schoolName" required value="${esc(s.schoolName)}"></label>
         <label>Work starts<input type="time" name="workStart" value="${esc(s.workStart)}"></label>
         <label>Work ends<input type="time" name="workEnd" value="${esc(s.workEnd)}"></label>
+        <label>Telegram bot username<input name="telegramBot" placeholder="e.g. MySchoolStaffBot" value="${esc(s.telegramBot || "")}"></label>
         <label>Late after (minutes past start)<input type="number" min="0" name="lateGraceMinutes" value="${esc(s.lateGraceMinutes)}"></label>
       </div>
       <fieldset class="days"><legend>Working days</legend>
@@ -67,6 +68,7 @@ export async function render(page) {
         lateGraceMinutes: Number(d.lateGraceMinutes || 0),
         workDays: DAYS.map((_, i) => i).filter((i) => d[`wd${i}`]),
         departments: splitList(d.departments),
+        telegramBot: (d.telegramBot || "").replace(/^@/, ""),
         leaveTypes,
         updatedAt: serverTimestamp(),
         updatedBy: ctx.email,

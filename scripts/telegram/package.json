@@ -1,0 +1,12 @@
+{
+  "name": "staff-system-telegram",
+  "private": true,
+  "type": "module",
+  "description": "Sends Telegram notifications for the staff system. Run by .github/workflows/telegram.yml.",
+  "scripts": {
+    "start": "node send.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1"
+  }
+}

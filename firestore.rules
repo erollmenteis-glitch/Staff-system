@@ -51,6 +51,63 @@ service cloud.firestore {
     match /staff/{id} {
       allow read: if isHR() || mine();
       allow write: if isHR();
+      // Until they submit (or HR re-opens it), people can fill in their own personal details.
+      // Keep this list in sync with SELF_FIELDS in public/js/pages/profile.js.
+      allow update: if mine()
+        && resource.data.get('profileLocked', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'localName', 'gender', 'dob', 'nationality', 'phone', 'address', 'qualification',
+          'emergencyName', 'emergencyPhone', 'profileLocked', 'profileSubmittedAt']);
+    }
+
+    match /jobs/{id} {
+      allow read: if signedIn();
+      allow write: if isHR();
+    }
+
+    // Public copy of who reports to whom, kept up to date by HR.
+    match /orgchart/{id} {
+      allow read: if signedIn();
+      allow write: if isHR();
+    }
+
+    match /kpiTemplates/{id} {
+      allow read: if signedIn();
+      allow write: if isHR();
+    }
+
+    match /kpiReviews/{id} {
+      allow read: if isHR() || mine();
+      allow create, delete: if isHR();
+      // Staff fill in their own self-assessment, then hand it to their manager.
+      allow update: if isHR() || (
+        mine()
+        && resource.data.status == 'self'
+        && request.resource.data.status in ['self', 'review']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['self', 'selfTotal', 'status', 'selfSubmittedAt'])
+      );
+    }
+
+    // Telegram: the browser only drops a small "please notify about X" note here.
+    // A GitHub job (with the bot token) reads it, checks the record and sends the message.
+    match /outbox/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['type', 'refId', 'createdBy', 'createdAt'])
+        && request.resource.data.createdBy == myEmail()
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.refId is string
+        && request.resource.data.refId.size() < 64
+        && request.resource.data.type in ['leave_request', 'leave_decision', 'announcement', 'kpi_self', 'kpi_submitted', 'kpi_final'];
+    }
+    // One-time codes that link a Telegram chat to an account.
+    match /telegramLinks/{code} {
+      allow create: if signedIn()
+        && code.size() >= 16
+        && request.resource.data.keys().hasOnly(['email', 'createdAt'])
+        && request.resource.data.email == myEmail();
+    }
+    match /telegram/{email} {
+      allow read: if signedIn() && email == myEmail();
     }
 
     // Attendance documents are named {staffId}_{YYYY-MM-DD}.

@@ -189,6 +189,14 @@ export async function downloadXlsx(rows, sheetName, fileName) {
   XLSX.writeFile(wb, fileName);
 }
 
+/** Several sheets in one file: [{ name, rows }]. */
+export async function downloadXlsxSheets(sheets, fileName) {
+  const XLSX = await loadXlsx();
+  const wb = XLSX.utils.book_new();
+  for (const { name, rows } of sheets) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name.slice(0, 31));
+  XLSX.writeFile(wb, fileName);
+}
+
 export async function readXlsx(file) {
   const XLSX = await loadXlsx();
   const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });

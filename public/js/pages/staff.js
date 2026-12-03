@@ -5,7 +5,7 @@ import {
   esc, openDialog, confirmDialog, showError, toast, splitList, badge, fullName, fmtDate,
   downloadXlsx, readXlsx, today,
 } from "../ui.js";
-import { listStaff } from "../data.js";
+import { listStaff, listJobs, publishOrgChart, pick } from "../data.js";
 
 // Every field on a staff record, in form order. `list` fields are stored as arrays.
 export const FIELDS = [
@@ -21,6 +21,8 @@ export const FIELDS = [
   { key: "address", label: "Address", wide: true },
   { key: "type", label: "Staff type", options: ["teacher", "staff"], section: "Job", required: true },
   { key: "position", label: "Position", placeholder: "e.g. English teacher, Accountant" },
+  { key: "jobId", label: "Job description", dynamic: "jobs", noExport: true },
+  { key: "managerId", label: "Reports to", dynamic: "staff", noExport: true },
   { key: "department", label: "Department", datalist: "departments" },
   { key: "employmentType", label: "Employment", options: ["Full-time", "Part-time", "Contract", "Volunteer"] },
   { key: "startDate", label: "Start date", type: "date" },
@@ -100,11 +102,14 @@ export async function render(page) {
   $("#import").onclick = () => importStaff(staff);
 }
 
-function fieldHtml(f, value) {
+function fieldHtml(f, value, lists = {}) {
   const v = f.list ? (value || []).join(", ") : value ?? "";
   const attrs = `name="${f.key}" ${f.required ? "required" : ""} ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ""}`;
   let input;
-  if (f.options) {
+  if (f.dynamic) {
+    const opts = (lists[f.dynamic] || []).map((o) => `<option value="${esc(o.id)}" ${o.id === v ? "selected" : ""}>${esc(o.label)}</option>`);
+    input = `<select ${attrs}><option value="">—</option>${opts.join("")}</select>`;
+  } else if (f.options) {
     input = `<select ${attrs}>${f.options.map((o) => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${esc(o || "—")}</option>`).join("")}</select>`;
   } else if (f.textarea) {
     input = `<textarea ${attrs} rows="3">${esc(v)}</textarea>`;
@@ -114,7 +119,7 @@ function fieldHtml(f, value) {
   return `<label class="${f.wide ? "wide" : ""} ${f.teacher ? "teacher-only" : ""}">${esc(f.label)}${input}</label>`;
 }
 
-export function staffForm(s = {}) {
+export function staffForm(s = {}, lists = {}) {
   let html = "";
   let section = "";
   for (const f of FIELDS) {
@@ -123,7 +128,7 @@ export function staffForm(s = {}) {
       section = f.section;
       html += `<h3 class="${f.section === "Teaching" ? "teacher-only" : ""}">${esc(section)}</h3><div class="form-grid">`;
     }
-    html += fieldHtml(f, s[f.key] ?? (f.key === "status" ? "active" : f.key === "type" ? "teacher" : undefined));
+    html += fieldHtml(f, s[f.key] ?? (f.key === "status" ? "active" : f.key === "type" ? "teacher" : undefined), lists);
   }
   html += `</div><datalist id="dl-departments">${ctx.settings.departments.map((d) => `<option value="${esc(d)}">`).join("")}</datalist>`;
   return html;
@@ -146,12 +151,20 @@ export function cleanRecord(data) {
   return out;
 }
 
-export function editStaff(s) {
+export async function editStaff(s) {
   const isNew = !s;
+  const [jobs, everyone] = await Promise.all([listJobs(), listStaff()]);
+  const lists = {
+    jobs: jobs.map((j) => ({ id: j.id, label: pick(j.titleEn, j.titleKm) })),
+    staff: everyone.filter((x) => x.id !== s?.id && (x.status || "active") === "active")
+      .map((x) => ({ id: x.id, label: `${fullName(x)}${x.position ? ` · ${x.position}` : ""}` })),
+  };
   openDialog({
     title: isNew ? "Add staff" : `Edit ${fullName(s)}`,
     wide: true,
-    body: staffForm(s || {}) + (isNew ? "" : `<p><button type="button" class="btn danger small" id="del">Delete this record</button></p>`),
+    body: staffForm(s || {}, lists) + `
+      <label class="check"><input type="checkbox" name="canEditProfile" ${s?.profileLocked ? "" : "checked"}> Employee can fill in / edit their own profile</label>` +
+      (isNew ? "" : `<p><button type="button" class="btn danger small" id="del">Delete this record</button></p>`),
     onOpen(dlg) {
       const typeSel = dlg.querySelector("[name=type]");
       const sync = () => dlg.querySelectorAll(".teacher-only").forEach((el) => (el.hidden = typeSel.value !== "teacher"));
@@ -169,6 +182,7 @@ export function editStaff(s) {
     },
     async onSubmit(data) {
       const rec = cleanRecord(data);
+      rec.profileLocked = !data.canEditProfile;
       if (rec.email) {
         const all = await listStaff();
         const dup = all.find((x) => x.email === rec.email && x.id !== s?.id);
@@ -182,14 +196,16 @@ export function editStaff(s) {
         await setDoc(doc(db, "staff", s.id), rec, { merge: true });
       }
       toast("Saved.");
+      publishOrgChart().catch(console.error);
       if (rec.email === ctx.email) await reloadAll(); else refresh();
     },
   });
 }
 
 async function exportStaff(staff) {
-  const rows = staff.map((s) => Object.fromEntries(FIELDS.map((f) => [f.label, f.list ? (s[f.key] || []).join(", ") : s[f.key] ?? ""])));
-  if (!rows.length) rows.push(Object.fromEntries(FIELDS.map((f) => [f.label, ""])));
+  const cols = FIELDS.filter((f) => !f.noExport);
+  const rows = staff.map((s) => Object.fromEntries(cols.map((f) => [f.label, f.list ? (s[f.key] || []).join(", ") : s[f.key] ?? ""])));
+  if (!rows.length) rows.push(Object.fromEntries(cols.map((f) => [f.label, ""])));
   await downloadXlsx(rows, "Staff", `staff-${today()}.xlsx`);
 }
 

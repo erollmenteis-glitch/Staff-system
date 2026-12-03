@@ -15,6 +15,9 @@ Auth and Firestore on the free Spark plan. No build step.
 | Teachers | — | Subjects, classes, homeroom, hours, qualification; filter by subject | same as HR |
 | Announcements | Read | Post and delete | same as HR |
 | My profile | Own record (read only) | | |
+| KPI | Self-assessment, see own results | Templates (English + Khmer), start reviews, score, Excel import/export | same as HR |
+| Job descriptions | Read all, see own in My profile | Add/edit (English + Khmer), Excel import/export, print | same as HR |
+| Org chart | View | Edit who reports to whom | same as HR |
 | Settings | — | — | School name, work hours, late rule, working days, departments, leave types and days, who is HR/admin |
 
 Roles live in the `roles` collection, keyed by email. Anyone who signs in without a
@@ -75,6 +78,29 @@ It needs one secret, set up once:
 
 To deploy again without a new commit: GitHub > Actions > Deploy to Firebase > Run workflow.
 
+## Profile self-service
+
+New staff fill in their own personal details (phone, address, emergency contact…) from
+**My profile**, then press **Submit to HR**. After that the profile is locked; HR can
+re-open it by ticking "Employee can fill in / edit their own profile" on the staff record.
+
+## Telegram notifications
+
+Sent by `.github/workflows/telegram.yml` (runs every 5 minutes, keeps checking for about
+4.5 minutes, so messages usually arrive within a minute). The website never sees the bot token.
+
+Messages: leave request → HR/admins; leave approved/rejected → the employee; new
+announcement → everyone connected; KPI self-assessment due / submitted / final result.
+
+Setup, once:
+1. In Telegram, talk to **@BotFather**, send `/newbot`, pick a name and a username ending in `bot`. Copy the token.
+2. GitHub repo > Settings > Secrets and variables > Actions > New repository secret:
+   `TELEGRAM_BOT_TOKEN` = the token. (`FIREBASE_SERVICE_ACCOUNT` must also be set, see above.)
+3. In the app, Settings > **Telegram bot username** = the bot's username. Save.
+4. Each person opens **My profile > Connect Telegram** and presses Start in Telegram.
+
+GitHub pauses scheduled workflows after 60 days with no commits; re-enable it under Actions if that happens.
+
 ## Layout
 
 - `public/index.html`, `public/styles.css` — page shell and styles
@@ -86,6 +112,7 @@ To deploy again without a new commit: GitHub > Actions > Deploy to Firebase > Ru
 - `firestore.rules` — who can read and write what
 - `firestore.indexes.json` — database index for personal attendance history
 - `.github/workflows/deploy.yml` — automatic test and deploy on GitHub
+- `.github/workflows/telegram.yml`, `scripts/telegram/send.mjs` — Telegram sender
 - `tests/` — security rule tests (`cd tests && npm install && npm test`)
 
 Excel import/export loads [SheetJS](https://sheetjs.com) from its CDN only when used.

@@ -2,6 +2,7 @@ import { db } from "../firebase.js";
 import { collection, doc, getDocs, addDoc, deleteDoc, query, orderBy, serverTimestamp } from "../sdk.js";
 import { ctx, refresh } from "../app.js";
 import { esc, fmtDateTime, openDialog, confirmDialog, showError, toast } from "../ui.js";
+import { notify } from "../data.js";
 
 export async function render(page) {
   const snap = await getDocs(query(collection(db, "announcements"), orderBy("createdAt", "desc")));
@@ -22,10 +23,11 @@ export async function render(page) {
     body: `<label>Title<input name="title" required></label>
       <label>Message<textarea name="body" rows="6" required></textarea></label>`,
     async onSubmit(data) {
-      await addDoc(collection(db, "announcements"), {
+      const ref = await addDoc(collection(db, "announcements"), {
         title: data.title, body: data.body, createdAt: serverTimestamp(),
         author: ctx.email, authorName: ctx.me ? `${ctx.me.firstName} ${ctx.me.lastName}` : ctx.user.displayName || ctx.email,
       });
+      notify("announcement", ref.id);
       toast("Posted.");
       refresh();
     },
