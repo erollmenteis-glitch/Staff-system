@@ -1,0 +1,10 @@
+:root { --bg: #f7f7f8; --fg: #1d1d1f; --muted: #6b6b70; --ok: #1a7f37; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161618; --fg: #f2f2f3; --muted: #a0a0a6; --ok: #4ac26b; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+main { max-width: 640px; margin: 0 auto; padding: 48px 16px; }
+h1 { margin: 0 0 16px; }
+.ok { color: var(--ok); font-weight: 600; }
+.muted { color: var(--muted); }
