@@ -1,10 +1,105 @@
 rules_version = '2';
+
+// Who can do what:
+// - admin: everything, including Settings and who is HR/admin (roles collection)
+// - hr: manage staff records, attendance, leave and announcements
+// - staff (anyone else signed in): see their own staff record, clock in/out for
+//   themselves, request and cancel their own leave, read announcements
+// A person's role lives in roles/{their email}. Their staff record is linked by its email field.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Starter rule: only signed-in users can read and write.
-    // Tighten this per collection once the app's data model is decided.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function rolePath() { return /databases/$(database)/documents/roles/$(myEmail()); }
+    function role() { return exists(rolePath()) ? get(rolePath()).data.role : 'staff'; }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isHR() { return signedIn() && role() in ['admin', 'hr']; }
+    function ownsStaff(staffId) {
+      return get(/databases/$(database)/documents/staff/$(staffId)).data.email == myEmail();
+    }
+    function mine() { return signedIn() && resource.data.email == myEmail(); }
+
+    // First-run setup: the first person to press "Make me the admin" claims the system.
+    // Both documents are written in one batch, and only while config/setup does not exist yet.
+    match /config/setup {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.adminEmail == myEmail()
+        && getAfter(/databases/$(database)/documents/roles/$(myEmail())).data.role == 'admin';
+    }
+
+    match /roles/{email} {
+      allow read: if signedIn() && (email == myEmail() || isHR());
+      allow write: if isAdmin();
+      allow create: if signedIn()
+        && email == myEmail()
+        && request.resource.data.role == 'admin'
+        && !exists(/databases/$(database)/documents/config/setup)
+        && existsAfter(/databases/$(database)/documents/config/setup);
+    }
+
+    match /settings/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /staff/{id} {
+      allow read: if isHR() || mine();
+      allow write: if isHR();
+    }
+
+    // Attendance documents are named {staffId}_{YYYY-MM-DD}.
+    // Staff can clock themselves in once a day and out once, using the server's clock only.
+    match /attendance/{id} {
+      function day() { return request.resource.data.date.split('-'); }
+      // Start of that date in school time (UTC+7).
+      function dayStart() {
+        return timestamp.date(int(day()[0]), int(day()[1]), int(day()[2])) - duration.value(7, 'h');
+      }
+      // A missing record (not clocked in yet) can be checked by anyone signed in.
+      allow read: if isHR() || mine() || (signedIn() && resource == null);
+      allow create: if isHR() || (
+        signedIn()
+        && request.resource.data.keys().hasOnly(['staffId', 'email', 'name', 'date', 'clockIn', 'source'])
+        && request.resource.data.email == myEmail()
+        && request.resource.data.source == 'self'
+        && id == request.resource.data.staffId + '_' + request.resource.data.date
+        && ownsStaff(request.resource.data.staffId)
+        && request.resource.data.clockIn == request.time
+        && request.time >= dayStart()
+        && request.time < dayStart() + duration.value(24, 'h')
+      );
+      allow update: if isHR() || (
+        mine()
+        && !('clockOut' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clockOut'])
+        && request.resource.data.clockOut == request.time
+      );
+      allow delete: if isHR();
+    }
+
+    match /leave/{id} {
+      allow read: if isHR() || mine();
+      allow create: if isHR() || (
+        signedIn()
+        && request.resource.data.email == myEmail()
+        && request.resource.data.status == 'pending'
+        && !('reviewedBy' in request.resource.data)
+        && ownsStaff(request.resource.data.staffId)
+      );
+      allow update: if isHR();
+      // Staff can withdraw a request until HR has decided on it.
+      allow delete: if isHR() || (mine() && resource.data.status == 'pending');
+    }
+
+    match /announcements/{id} {
+      allow read: if signedIn();
+      allow write: if isHR();
     }
   }
 }
