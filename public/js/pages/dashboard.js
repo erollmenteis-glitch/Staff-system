@@ -30,8 +30,8 @@ export async function render(page) {
 async function renderClock(el) {
   if (!ctx.me) {
     el.innerHTML = `<h2>Clock in</h2>
-      <p class="muted">Your account (${esc(ctx.email)}) is not linked to a staff record yet.
-      Ask HR to add you in the Staff page using this exact email.</p>`;
+      <p class="muted">Your account is not linked to a staff record yet. Ask HR to add your email.</p>
+      <p class="small" translate="no">${esc(ctx.email)}</p>`;
     return;
   }
   const rec = await getTodayAttendance(ctx.me.id);
@@ -41,10 +41,10 @@ async function renderClock(el) {
     body = `<p>You have not clocked in today.${workDay ? "" : " <span class='muted'>(Not a working day.)</span>"}</p>
       <button class="btn primary big" id="in">Clock in</button>`;
   } else if (!rec.clockOut) {
-    body = `<p>Clocked in at <b>${esc(fmtTime(rec.clockIn))}</b>${isLate(rec) ? ` <span class="badge warn">Late</span>` : ""}.</p>
+    body = `<p><span>Clocked in at</span> <b>${esc(fmtTime(rec.clockIn))}</b>${isLate(rec) ? ` <span class="badge warn">Late</span>` : ""}.</p>
       <button class="btn primary big" id="out">Clock out</button>`;
   } else {
-    body = `<p>In <b>${esc(fmtTime(rec.clockIn))}</b> · Out <b>${esc(fmtTime(rec.clockOut))}</b>. Have a good evening.</p>`;
+    body = `<p><span>In</span> <b>${esc(fmtTime(rec.clockIn))}</b> · <span>Out</span> <b>${esc(fmtTime(rec.clockOut))}</b></p><p>Have a good evening.</p>`;
   }
   el.innerHTML = `<h2>Today</h2>${body}<p class="small muted">Work hours ${esc(ctx.settings.workStart)}–${esc(ctx.settings.workEnd)}</p>`;
   el.querySelector("#in")?.addEventListener("click", async (e) => {

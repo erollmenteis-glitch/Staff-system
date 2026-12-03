@@ -13,10 +13,13 @@ export async function render(page) {
 
     <section class="card">
       <h2>Who can manage the system</h2>
-      <p class="small muted">Everyone else who signs in is regular staff: they see only their own record, attendance and leave.
-      <b>HR</b> can manage staff, attendance, leave and announcements. <b>Admin</b> can also change these settings.</p>
+      <ul class="small muted">
+        <li>Staff: everyone else who signs in. They see only their own record, attendance and leave.</li>
+        <li>HR can manage staff, attendance, leave and announcements.</li>
+        <li>Admin can also change these settings.</li>
+      </ul>
       <table class="table compact"><thead><tr><th>Email</th><th>Role</th><th></th></tr></thead>
-        <tbody>${roles.map((r) => `<tr><td>${esc(r.email)}</td><td>${badge(r.role, r.role === "admin" ? "info" : "")}</td>
+        <tbody>${roles.map((r) => `<tr><td translate="no">${esc(r.email)}</td><td>${badge(r.role, r.role === "admin" ? "info" : "")}</td>
           <td class="actions">${r.email === ctx.email ? `<span class="small muted">you</span>` : `<button class="btn ghost small" data-remove="${esc(r.email)}">Remove</button>`}</td></tr>`).join("")}</tbody>
       </table>
       <form id="role" class="row">

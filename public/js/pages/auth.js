@@ -5,11 +5,13 @@ import {
   doc, setDoc, writeBatch, serverTimestamp,
 } from "../sdk.js";
 import { esc, showError, toast, formData } from "../ui.js";
+import { langButton } from "../i18n.js";
 
 export function renderAuth(root, mode = "signin") {
   const signup = mode === "signup";
   root.innerHTML = `
     <div class="center-card">
+      <div class="lang-corner">${langButton()}</div>
       <h1>Staff system</h1>
       <p class="muted">${signup ? "Create your account with your school email." : "Sign in to continue."}</p>
       <button class="btn google" id="google">Continue with Google</button>
@@ -64,7 +66,8 @@ export function renderVerify(root, user) {
   root.innerHTML = `
     <div class="center-card">
       <h1>Check your email</h1>
-      <p>We sent a confirmation link to <b>${esc(user.email)}</b>. Click it, then come back and press the button below.</p>
+      <p>We sent a confirmation link to <b translate="no">${esc(user.email)}</b></p>
+      <p>Click it, then come back and press the button below.</p>
       <div class="row">
         <button class="btn primary" id="done">I've confirmed</button>
         <button class="btn ghost" id="again">Send again</button>
@@ -89,8 +92,7 @@ export function renderSetup(root, onDone) {
   root.innerHTML = `
     <div class="center-card">
       <h1>Welcome</h1>
-      <p>This system has no admin yet. Set it up with <b>${esc(email)}</b> as the first admin.
-      You can add HR staff and other admins later in Settings.</p>
+      <p>This system has no admin yet. Set it up with <b translate="no">${esc(email)}</b> as the first admin. You can add HR staff and other admins later in Settings.</p>
       <form id="f" class="stack">
         <label>School name<input name="schoolName" required placeholder="e.g. Excellent International School"></label>
         <button class="btn primary">Make me the admin</button>
