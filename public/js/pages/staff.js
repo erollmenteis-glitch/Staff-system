@@ -198,8 +198,8 @@ function importStaff(existing) {
     title: "Import staff from Excel",
     submitLabel: "Import",
     body: `
-      <p>Use the same columns as <b>Export Excel</b> (export once to get a template).
-      Rows whose <b>Staff ID</b> or <b>Email</b> matches an existing record update it; other rows are added.</p>
+      <p>Use the same columns as Export Excel. Export once to get a template.</p>
+      <p>Rows whose Staff ID or Email matches an existing record update it. Other rows are added.</p>
       <input type="file" name="file" accept=".xlsx,.xls,.csv" required>
       <div id="preview" class="small muted"></div>`,
     async onSubmit(_, dlg) {

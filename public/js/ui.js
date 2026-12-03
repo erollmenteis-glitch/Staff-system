@@ -1,4 +1,5 @@
 // Small helpers shared by every page: escaping, dates, toasts, dialogs, forms.
+import { locale, tr } from "./i18n.js";
 
 export const TIME_ZONE = "Asia/Bangkok"; // UTC+7, same clock as Phnom Penh.
 
@@ -24,19 +25,19 @@ export function toDate(value) {
 export function fmtTime(value) {
   const d = toDate(value);
   if (!d) return "";
-  return new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
 }
 
 export function fmtDate(value) {
   if (!value) return "";
   const d = typeof value === "string" ? new Date(value + "T00:00:00") : toDate(value);
-  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(d);
+  return new Intl.DateTimeFormat(locale(), { day: "2-digit", month: "short", year: "numeric" }).format(d);
 }
 
 export function fmtDateTime(value) {
   const d = toDate(value);
   if (!d) return "";
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(locale(), {
     timeZone: TIME_ZONE, day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   }).format(d);
 }
@@ -96,7 +97,7 @@ export function showError(err) {
     "auth/operation-not-allowed": "This sign-in method is not turned on in Firebase yet.",
     "unavailable": "Can't reach the server. Check your internet connection.",
   }[code];
-  toast(plain || err?.message || String(err), "error");
+  toast(tr(plain) || err?.message || String(err), "error");
 }
 
 /**

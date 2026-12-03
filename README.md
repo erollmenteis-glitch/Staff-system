@@ -65,6 +65,7 @@ The live site is at https://eis-staff-2026.web.app
 - `public/js/firebase.js` — Firebase config and setup
 - `public/js/app.js` — sign-in check, roles, menu and page routing, default settings
 - `public/js/data.js` — shared attendance and leave logic
+- `public/js/i18n.js` — English / Khmer switch and all Khmer translations (edit here to fix wording)
 - `public/js/pages/*.js` — one file per page
 - `firestore.rules` — who can read and write what
 - `firestore.indexes.json` — database index for personal attendance history

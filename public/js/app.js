@@ -1,3 +1,5 @@
+import "./i18n.js"; // must load first so Khmer text is swapped in as pages draw
+import { langButton } from "./i18n.js";
 import { auth, db, analyticsReady, usingEmulator } from "./firebase.js";
 import { onAuthStateChanged, signOut, doc, getDoc, collection, query, where, getDocs } from "./sdk.js";
 import { esc, showError } from "./ui.js";
@@ -104,13 +106,13 @@ function renderShell() {
         <nav>${nav}</nav>
         <div class="who">
           <div class="who-name">${esc(ctx.me ? `${ctx.me.firstName} ${ctx.me.lastName}` : ctx.user.displayName || ctx.email)}</div>
-          <div class="muted small">${esc(ctx.email)} · ${esc(roleLabel)}</div>
-          <button class="btn ghost small" id="signout">Sign out</button>
+          <div class="muted small"><span translate="no">${esc(ctx.email)}</span> · <span>${esc(roleLabel)}</span></div>
+          <div class="row"><button class="btn ghost small" id="signout">Sign out</button>${langButton()}</div>
         </div>
       </aside>
       <header class="topbar">
         <button class="icon-btn" id="menu" aria-label="Menu">☰</button>
-        <span>${esc(ctx.settings.schoolName)}</span>
+        <span class="spacer">${esc(ctx.settings.schoolName)}</span>${langButton()}
       </header>
       <main id="page"></main>
     </div>`;
