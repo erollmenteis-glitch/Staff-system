@@ -59,6 +59,22 @@ fake database instead of the live one.
 
 The live site is at https://eis-staff-2026.web.app
 
+## Automatic deploy (GitHub)
+
+Every commit to `main` runs the rule tests and then publishes the site, database
+rules and indexes (`.github/workflows/deploy.yml`). Pull requests only run the tests.
+It needs one secret, set up once:
+
+1. Firebase console > Project settings (gear icon) > **Service accounts** > **Generate new private key**. A `.json` file downloads.
+2. Open [Google Cloud IAM for eis-staff-2026](https://console.cloud.google.com/iam-admin/iam?project=eis-staff-2026),
+   find the `firebase-adminsdk-...@eis-staff-2026.iam.gserviceaccount.com` row, click the pencil, and add the roles
+   **Firebase Admin** and **Service Usage Consumer**. Save.
+3. GitHub repo > Settings > Secrets and variables > Actions > **New repository secret**.
+   Name: `FIREBASE_SERVICE_ACCOUNT`. Value: paste the whole contents of the `.json` file. Save.
+4. Delete the `.json` file from your computer. Anyone with it can change your Firebase project.
+
+To deploy again without a new commit: GitHub > Actions > Deploy to Firebase > Run workflow.
+
 ## Layout
 
 - `public/index.html`, `public/styles.css` — page shell and styles
@@ -69,6 +85,7 @@ The live site is at https://eis-staff-2026.web.app
 - `public/js/pages/*.js` — one file per page
 - `firestore.rules` — who can read and write what
 - `firestore.indexes.json` — database index for personal attendance history
+- `.github/workflows/deploy.yml` — automatic test and deploy on GitHub
 - `tests/` — security rule tests (`cd tests && npm install && npm test`)
 
 Excel import/export loads [SheetJS](https://sheetjs.com) from its CDN only when used.
