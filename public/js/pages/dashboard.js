@@ -12,6 +12,7 @@ export async function render(page) {
   page.innerHTML = `
     <h1>Hello${name ? `, ${esc(name)}` : ""}</h1>
     <p class="muted">${esc(fmtDate(today()))}</p>
+    ${ctx.me && !ctx.me.profileLocked ? `<div class="card notice"><b>Please complete your profile.</b> <a href="#/profile">Open my profile →</a></div>` : ""}
     ${ctx.isHR ? `<section class="stats" id="stats"><p class="muted">Loading numbers…</p></section>` : ""}
     <div class="grid-2">
       <section class="card" id="clock"></section>

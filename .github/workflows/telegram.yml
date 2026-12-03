@@ -1,0 +1,53 @@
+# Sends Telegram notifications (leave, announcements, KPI) for the staff system.
+# Runs every 5 minutes and keeps checking for about 4.5 minutes each time,
+# so messages usually arrive within a minute.
+# Needs repository secrets TELEGRAM_BOT_TOKEN and FIREBASE_SERVICE_ACCOUNT (see README).
+name: Telegram notifications
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check secrets
+        id: keys
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          BOT: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$BOT" ]; then
+            echo "::notice::Telegram is not set up yet (needs TELEGRAM_BOT_TOKEN and FIREBASE_SERVICE_ACCOUNT secrets)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$KEY" > "$RUNNER_TEMP/key.json"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Send
+        if: steps.keys.outputs.ready == 'true'
+        working-directory: scripts/telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/key.json
+          RUN_SECONDS: "270"
+        run: |
+          npm install --no-audit --no-fund
+          node send.mjs
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.json"

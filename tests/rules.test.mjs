@@ -78,6 +78,51 @@ await t("amy cannot post", assertFails(addDoc(collection(amy, "announcements"), 
 await t("amy reads", assertSucceeds(getDocs(collection(amy, "announcements"))));
 await t("signed out cannot read", assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), "announcements"))));
 
+// Own profile (first time)
+await t("amy fills in her phone", assertSucceeds(updateDoc(doc(amy, "staff", "s1"), { phone: "012 345 678", address: "Phnom Penh" })));
+await t("amy cannot change her position", assertFails(updateDoc(doc(amy, "staff", "s1"), { position: "Principal" })));
+await t("amy submits her profile", assertSucceeds(updateDoc(doc(amy, "staff", "s1"), { phone: "012 000 000", profileLocked: true })));
+await t("amy cannot edit after submitting", assertFails(updateDoc(doc(amy, "staff", "s1"), { phone: "099" })));
+await t("amy cannot unlock herself", assertFails(updateDoc(doc(amy, "staff", "s1"), { profileLocked: false })));
+await t("bob cannot edit amy", assertFails(updateDoc(doc(bob, "staff", "s1"), { phone: "1" })));
+await t("hr re-opens amy's profile", assertSucceeds(updateDoc(doc(hr, "staff", "s1"), { profileLocked: false })));
+
+// Job descriptions, org chart, KPI templates
+await t("hr adds job", assertSucceeds(setDoc(doc(hr, "jobs", "j1"), { titleEn: "Teacher" })));
+await t("amy reads jobs", assertSucceeds(getDoc(doc(amy, "jobs", "j1"))));
+await t("amy cannot edit jobs", assertFails(setDoc(doc(amy, "jobs", "j1"), { titleEn: "Boss" })));
+await t("hr publishes org chart", assertSucceeds(setDoc(doc(hr, "orgchart", "main"), { nodes: [] })));
+await t("amy reads org chart", assertSucceeds(getDoc(doc(amy, "orgchart", "main"))));
+await t("amy cannot edit org chart", assertFails(setDoc(doc(amy, "orgchart", "main"), { nodes: [] })));
+await t("hr adds kpi template", assertSucceeds(setDoc(doc(hr, "kpiTemplates", "k1"), { nameEn: "Teacher KPI", items: [] })));
+await t("amy cannot add kpi template", assertFails(setDoc(doc(amy, "kpiTemplates", "k2"), { nameEn: "x" })));
+
+// KPI reviews
+const rv = { staffId: "s1", email: "amy@s.edu", name: "Amy", status: "self", items: [{ weight: 100 }], self: [], scores: [] };
+await t("amy cannot create review", assertFails(setDoc(doc(amy, "kpiReviews", "r0"), rv)));
+await t("hr starts review", assertSucceeds(setDoc(doc(hr, "kpiReviews", "r1"), rv)));
+await t("amy reads own review", assertSucceeds(getDocs(query(collection(amy, "kpiReviews"), where("email", "==", "amy@s.edu")))));
+await t("bob cannot read amy review", assertFails(getDoc(doc(bob, "kpiReviews", "r1"))));
+await t("amy cannot score herself as manager", assertFails(updateDoc(doc(amy, "kpiReviews", "r1"), { scores: [{ score: 5 }], total: 100 })));
+await t("amy cannot finalize", assertFails(updateDoc(doc(amy, "kpiReviews", "r1"), { status: "final" })));
+await t("amy submits self-assessment", assertSucceeds(updateDoc(doc(amy, "kpiReviews", "r1"), { self: [{ score: 4 }], selfTotal: 80, status: "review" })));
+await t("amy cannot change it after", assertFails(updateDoc(doc(amy, "kpiReviews", "r1"), { self: [{ score: 5 }] })));
+await t("hr finalizes", assertSucceeds(updateDoc(doc(hr, "kpiReviews", "r1"), { scores: [{ score: 4 }], total: 80, status: "final" })));
+
+// Telegram
+const ob = (extra = {}) => ({ type: "leave_request", refId: "l4", createdBy: "amy@s.edu", createdAt: serverTimestamp(), ...extra });
+await t("amy queues a notification", assertSucceeds(addDoc(collection(amy, "outbox"), ob())));
+await t("amy cannot queue as someone else", assertFails(addDoc(collection(amy, "outbox"), ob({ createdBy: "hr@s.edu" }))));
+await t("amy cannot queue free text", assertFails(addDoc(collection(amy, "outbox"), ob({ text: "spam" }))));
+await t("amy cannot queue unknown type", assertFails(addDoc(collection(amy, "outbox"), ob({ type: "broadcast" }))));
+await t("nobody reads the outbox", assertFails(getDocs(collection(hr, "outbox"))));
+await t("amy creates a link code", assertSucceeds(setDoc(doc(amy, "telegramLinks", "0123456789abcdef01"), { email: "amy@s.edu", createdAt: serverTimestamp() })));
+await t("amy cannot create a code for bob", assertFails(setDoc(doc(amy, "telegramLinks", "0123456789abcdef02"), { email: "bob@s.edu", createdAt: serverTimestamp() })));
+await t("amy cannot read link codes", assertFails(getDoc(doc(amy, "telegramLinks", "0123456789abcdef01"))));
+await t("amy reads own telegram status", assertSucceeds(getDoc(doc(amy, "telegram", "amy@s.edu"))));
+await t("amy cannot read bob telegram", assertFails(getDoc(doc(amy, "telegram", "bob@s.edu"))));
+await t("amy cannot fake a telegram link", assertFails(setDoc(doc(amy, "telegram", "amy@s.edu"), { chatId: 1 })));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

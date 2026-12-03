@@ -39,7 +39,7 @@ nav a.active { background: var(--accent-soft); color: var(--accent); font-weight
 main#page { padding: 28px 32px 60px; max-width: 1200px; width: 100%; }
 
 @media (max-width: 800px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: 1fr; align-content: start; }
   .sidebar { position: fixed; inset: 0 auto 0 0; width: 250px; z-index: 20; transform: translateX(-100%); transition: transform .2s; }
   .shell.nav-open .sidebar { transform: none; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35); }
   .topbar { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); font-weight: 600; position: sticky; top: 0; z-index: 10; }
@@ -145,3 +145,40 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .who .row { margin-top: 8px; }
 html.lang-km body { font-family: "Noto Sans Khmer", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.7; }
 html.lang-km .table th { text-transform: none; letter-spacing: 0; }
+
+/* Notice banner */
+.card.notice { background: var(--warn-soft); border-color: transparent; }
+
+/* Job descriptions */
+.jd-card summary { cursor: pointer; }
+.jd-card[open] summary { margin-bottom: 8px; }
+.jd h3 { margin-top: 0; }
+.jd h4 { margin: 12px 0 4px; }
+.jd ul { margin: 4px 0; padding-left: 20px; }
+
+/* Org chart: a top-down tree drawn with borders */
+.org-wrap { overflow-x: auto; padding-bottom: 12px; }
+.org { display: inline-block; min-width: 100%; }
+.org ul { display: flex; justify-content: center; padding: 20px 0 0; margin: 0; position: relative; list-style: none; }
+.org > ul { padding-top: 0; }
+.org li { position: relative; padding: 20px 6px 0; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.org li::before, .org li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 20px; border-top: 1px solid var(--line); }
+.org li::after { right: auto; left: 50%; border-left: 1px solid var(--line); }
+.org li:only-child::before, .org li:only-child::after { display: none; }
+.org li:only-child { padding-top: 0; }
+.org li:first-child::before, .org li:last-child::after { border: 0 none; }
+.org li:last-child::before { border-right: 1px solid var(--line); border-radius: 0 6px 0 0; }
+.org li:first-child::after { border-radius: 6px 0 0 0; }
+.org ul ul::before { content: ""; position: absolute; top: 0; left: 50%; height: 20px; border-left: 1px solid var(--line); }
+.org > ul > li { padding-top: 0; }
+.org > ul > li::before, .org > ul > li::after { display: none; }
+.org-node { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 150px; max-width: 200px; }
+.org-node.me { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.org-node select { margin-top: 6px; font-size: .8rem; padding: 4px; }
+
+/* KPI */
+.kpi-edit input, .kpi-review input, .kpi-review select { font-size: .85rem; padding: 5px 7px; }
+.kpi-edit td input + input, .kpi-review select + input { margin-top: 4px; }
+.kpi-edit input.num { width: 5rem; }
+.kpi-review td:nth-child(4), .kpi-review td:nth-child(5) { min-width: 170px; }
+.pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
